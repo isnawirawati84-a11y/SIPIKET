@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPIKET - Pilihan Kelas & Nama Anak</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #f4f6f9; color: #333; padding: 20px; }
+        header { background-color: #2c3e50; color: white; padding: 20px; text-align: center; border-radius: 8px; margin-bottom: 20px; }
+        header p { color: #18bc9c; font-weight: bold; margin-top: 5px; }
+        .container { max-width: 1300px; margin: 0 auto; }
+        .layout-table { width: 100%; border-spacing: 20px; border-collapse: separate; }
+        .layout-td { vertical-align: top; padding: 0; }
+        .sidebar-col { width: 35%; }
+        .content-col { width: 65%; }
+        @media (max-width: 900px) {
+            .layout-table, .layout-table tbody, .layout-table tr, .layout-table td { display: block; width: 100% !important; border-spacing: 0; }
+            .layout-td { margin-bottom: 20px; }
+        }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; }
+        h2 { color: #2c3e50; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid #f2f2f2; font-size: 1.3rem; }
+        form { display: block; background: #fafafa; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 10px; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.9rem; font-weight: bold; color: #555; margin-bottom: 5px; }
+        select, input { width: 100%; padding: 10px; border: 1px solid #ccd1d9; border-radius: 4px; font-size: 0.95rem; background-color: white; box-sizing: border-box; }
+        button { width: 100%; background-color: #18bc9c; color: white; border: none; padding: 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.95rem; margin-top: 5px; }
+        button:hover { background-color: #149a80; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #edf2f7; }
+        th { background-color: #f7fafc; color: #4a5568; font-weight: bold; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; color: white; font-weight: bold; display: inline-block; }
+        .bg-success { background-color: #18bc9c; }
+        .bg-warning { background-color: #f39c12; }
+        .loading { text-align: center; font-style: italic; color: #7f8c8d; padding: 40px; font-size: 1.2rem; background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>SIPIKET INTERAKTIF</h1>
+        <p>Sistem Pengondisian Kelas & Absensi Siswa</p>
+    </header>
+
+    <div class="container">
+        <div id="loader" class="loading">Memuat database sekolah dari Google Sheets...</div>
+
+        <div id="main-content" style="display: none;">
+            <table class="layout-table">
+                <tr>
+                    <td class="layout-td sidebar-col">
+                        
+                        <div class="card">
+                            <h2>📝 Absensi Guru</h2>
+                            <form id="form-guru">
+                                <div class="form-group">
+                                    <label>Pilih Nama Guru:</label>
+                                    <select id="guru-nama" required><option value="">-- Pilih Guru --</option></select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Jam Masuk:</label>
+                                    <input type="text" id="guru-jam" placeholder="Contoh: 06.45 atau -">
+                                </div>
+                                <div class="form-group">
+                                    <label>Status:</label>
+                                    <select id="guru-status">
+                                        <option value="Hadir">Hadir</option>
+                                        <option value="Izin">Izin</option>
+                                        <option value="Sakit">Sakit</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Keterangan:</label>
+                                    <input type="text" id="guru-ket" placeholder="Catatan kelas">
+                                </div>
+                                <button type="submit">Simpan Kehadiran</button>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <h2>📝 Laporan Kelas & Anak</h2>
+                            <form id="form-siswa">
+                                <div class="form-group">
+                                    <label>Pilih Kelas:</label>
+                                    <select id="siswa-kelas" required onchange="updateDropdownAnak()">
+                                        <option value="">-- Pilih Kelas --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Pilih Nama Anak (Siswa):</label>
+                                    <select id="siswa-nama">
+                                        <option value="-">-- Pilih Kelas Terlebih Dahulu --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Keterangan / Info Absen Anak:</label>
+                                    <select id="siswa-absen">
+                                        <option value="Sakit">Sakit</option>
+                                        <option value="Izin">Izin</option>
+                                        <option value="Alfa">Alfa</option>
+                                        <option value="Meninggalkan Kelas Saat Jam Pelajaran">Meninggalkan Kelas</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Kondisi Ruangan Kelas:</label>
+                                    <input type="text" id="siswa-kondisi" placeholder="Contoh: Jam Kosong / Kurang Kondusif">
+                                </div>
+                                <div class="form-group">
+                                    <label>Aksi Guru Piket:</label>
+                                    <input type="text" id="siswa-aksi" placeholder="Contoh: Diberi tugas harian">
+                                </div>
+                                <button type="submit">Laporkan Kelas</button>
+                            </form>
+                        </div>
+
+                    </td>
+                    
+                    <td class="layout-td content-col">
+                        <div class="card">
+                            <h2>👨‍🏫 Live Absensi Guru Hari Ini</h2>
+                            <table>
+                                <thead><tr><th>Nama Guru</th><th>Jam</th><th>Status</th><th>Keterangan</th></tr></thead>
+                                <tbody id="guru-view"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="card">
+                            <h2>🏫 Laporan Situasi Kelas & Anak</h2>
+                            <table>
+                                <thead><tr><th>Kelas</th><th>Nama Anak / Absen</th><th>Situasi Ruangan</th><th>Aksi Piket</th></tr></thead>
+                                <tbody id="siswa-view"></tbody>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // PENTING: GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzyi1KAKwgYZ4MA4vzt565p-qeHpIQRG6awqAl-XTjm1wXJYaaMfBc4k0HsuI7XEPA4ag/exec";
+        
+        let masterSiswaGlobal = {}; // Tempat menyimpan data anak per kelas secara sementara
+
+        async function sinkronisasiSistem() {
+            try {
+                const response = await fetch(SCRIPT_URL);
+                const data = await response.json();
+                
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+
+                masterSiswaGlobal = data.masterSiswa; // Simpan data siswa global
+
+                // 1. Dropdown Guru
+                const selectGuru = document.getElementById('guru-nama');
+                selectGuru.innerHTML = '<option value="">-- Pilih Guru --</option>';
+                data.masterGuru.forEach(nama => { selectGuru.innerHTML += `<option value="${nama}">${nama}</option>`; });
+
+                // 2. Dropdown Kelas
+                const selectKelas = document.getElementById('siswa-kelas');
+                selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+                Object.keys(masterSiswaGlobal).forEach(kelas => {
+                    selectKelas.innerHTML += `<option value="${kelas}">${kelas}</option>`;
+                });
+
+                // 3. Tabel Guru
+                const guruView = document.getElementById('guru-view');
+                guruView.innerHTML = data.guru.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:#aaa">Belum ada laporan guru.</td></tr>' : '';
+                data.guru.forEach(g => {
+                    const badge = g.Status === 'Hadir' ? 'bg-success' : 'bg-warning';
+                    guruView.innerHTML += `<tr><td><strong>${g['Nama Guru']}</strong></td><td>${g['Jam Masuk'] || '-'}</td><td><span class="badge ${badge}">${g.Status}</span></td><td><small>${g['Keterangan Kelas'] || '-'}</small></td></tr>`;
+                });
+
+                // 4. Tabel Siswa
+                const siswaView = document.getElementById('siswa-view');
+                siswaView.innerHTML = data.siswa.length === 0 ? '<tr><td colspan="4" style="text-align:center;color:#aaa">Belum ada laporan kelas.</td></tr>' : '';
+                data.siswa.forEach(s => {
+                    siswaView.innerHTML += `<tr><td><strong>${s.Kelas}</strong></td><td><strong>${s['Info Absen']}</strong></td><td>${s.Kondisi || '-'}</td><td style="color:#e74c3c; font-weight:bold;">${s.Aksi || '-'}</td></tr>`;
+                });
+
+            } catch (err) {
+                document.getElementById('loader').innerText = "Gagal memuat data. Periksa konfigurasi URL API Anda.";
+                console.error(err);
+            }
+        }
+
+        // FUNGSI OTOMATIS: Berubah saat kelas dipilih
+        function updateDropdownAnak() {
+            const kelasTerpilih = document.getElementById('siswa-kelas').value;
+            const selectAnak = document.getElementById('siswa-nama');
+            
+            selectAnak.innerHTML = '<option value="-">-- Seluruh Kelas / Tidak Ada Individu --</option>';
+            
+            if (kelasTerpilih && masterSiswaGlobal[kelasTerpilih]) {
+                masterSiswaGlobal[kelasTerpilih].forEach(namaAnak => {
+                    selectAnak.innerHTML += `<option value="${namaAnak}">${namaAnak}</option>`;
+                });
+            }
+        }
+
+        async function kirimDataKeSheets(targetSheet, dataPayload) {
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('loader').innerText = "Sedang mengamankan data...";
+            document.getElementById('main-content').style.display = 'none';
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target: targetSheet, data: dataPayload })
+                });
+                sinkronisasiSistem();
+            } catch (error) {
+                alert("Gagal menyimpan data.");
+                sinkronisasiSistem();
+            }
+        }
+
+        document.getElementById('form-guru').addEventListener('submit', function(e) {
+            e.preventDefault();
+            kirimDataKeSheets("Guru", [
+                document.getElementById('guru-nama').value,
+                document.getElementById('guru-jam').value,
+                document.getElementById('guru-status').value,
+                document.getElementById('guru-ket').value
+            ]);
+            this.reset();
+        });
+
+        document.getElementById('form-siswa').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const anak = document.getElementById('siswa-nama').value;
+            const statusAbsen = document.getElementById('siswa-absen').value;
+            
+            // Gabungkan nama anak dan statusnya ke kolom info absen di sheet laporan harian
+            const infoLaporanSiswa = anak !== "-" ? `${anak} (${statusAbsen})` : `Semua Anak Hadir`;
+
+            kirimDataKeSheets("Siswa", [
+                document.getElementById('siswa-kelas').value,
+                infoLaporanSiswa,
+                document.getElementById('siswa-kondisi').value,
+                document.getElementById('siswa-aksi').value
+            ]);
+            this.reset();
+            document.getElementById('siswa-nama').innerHTML = '<option value="-">-- Pilih Kelas Terlebih Dahulu --</option>';
+        });
+
+        window.onload = sinkronisasiSistem;
+    </script>
+</body>
+</html>
